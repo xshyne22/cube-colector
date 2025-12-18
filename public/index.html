@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Cube Collector</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 30px; }
+        h1 { color: #4cc9f0; font-size: 2.5rem; margin-bottom: 10px; }
+        .subtitle { color: #b8c1ec; font-size: 1.1rem; }
+        
+        .game-area {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .left-panel, .right-panel {
+            width: 250px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .center-panel {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 10px;
+        }
+        
+        #game-scene {
+            width: 100%;
+            height: 500px;
+            border-radius: 10px;
+        }
+        
+        .stats { margin-bottom: 20px; }
+        .stat-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+        
+        .controls { margin: 20px 0; }
+        button {
+            background: #4361ee;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            margin: 5px 0;
+            font-size: 16px;
+        }
+        button:hover { background: #3a0ca3; }
+        .reset-btn { background: #f72585; }
+        
+        .log {
+            height: 300px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+        
+        .log-entry {
+            padding: 5px;
+            margin: 3px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .color-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .color-stat {
+            padding: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #b8c1ec;
+        }
+        
+        .color-dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-cube"></i> 3D Cube Collector</h1>
+            <p class="subtitle">Собирай разноцветные кубики и набирай очки!</p>
+        </div>
+        
+        <div class="game-area">
+            <div class="left-panel">
+                <div class="stats">
+                    <h3><i class="fas fa-star"></i> Статистика</h3>
+                    <div class="stat-item">
+                        <div>Собрано кубов:</div>
+                        <div id="collected-count" style="font-size: 2rem; color: #4cc9f0;">0/0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div>Очки:</div>
+                        <div id="score" style="font-size: 2rem; color: #f72585;">0</div>
+                    </div>
+                    
+                    <div class="color-stats">
+                        <div class="color-stat" style="border-left: 4px solid #EF476F;">
+                            <div><span class="color-dot" style="background: #EF476F;"></span>Красные</div>
+                            <div id="red-count">0</div>
+                        </div>
+                        <div class="color-stat" style="border-left: 4px solid #118AB2;">
+                            <div><span class="color-dot" style="background: #118AB2;"></span>Синие</div>
+                            <div id="blue-count">0</div>
+                        </div>
+                        <div class="color-stat" style="border-left: 4px solid #06D6A0;">
+                            <div><span class="color-dot" style="background: #06D6A0;"></span>Зеленые</div>
+                            <div id="green-count">0</div>
+                        </div>
+                        <div class="color-stat" style="border-left: 4px solid #FFD166;">
+                            <div><span class="color-dot" style="background: #FFD166;"></span>Желтые</div>
+                            <div id="yellow-count">0</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <h3><i class="fas fa-gamepad"></i> Управление</h3>
+                    <button id="rotate-btn">
+                        <i class="fas fa-sync-alt"></i> Вращение: ВКЛ
+                    </button>
+                    <button id="spawn-btn">
+                        <i class="fas fa-plus-circle"></i> Авто-добавление: ВЫКЛ
+                    </button>
+                    <button id="reset-btn" class="reset-btn">
+                        <i class="fas fa-redo"></i> Новая игра
+                    </button>
+                </div>
+            </div>
+
+            <div class="center-panel">
+                <div id="game-scene"></div>
+            </div>
+
+            <div class="right-panel">
+                <h3><i class="fas fa-history"></i> История действий</h3>
+                <div id="action-log" class="log">
+                </div>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3><i class="fas fa-info-circle"></i> Как играть</h3>
+            <ul>
+                <li>🖱️ Кликайте по кубикам, чтобы собирать их</li>
+                <li>🎨 Разные цвета дают разное количество очков</li>
+                <li>🔄 Нажмите SPACE для включения/выключения вращения</li>
+                <li>⎋ Нажмите ESC для сброса игры</li>
+                <li>🏆 Соберите все кубики для победы!</li>
+            </ul>
+        </div>
+        
+        <div class="footer">
+            <p>Учебная практика • Three.js 3D игра • <span id="fps">60 FPS</span></p>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
